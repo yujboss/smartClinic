@@ -1,39 +1,46 @@
 {% extends "base.html" %}
-{% load i18n %}
 
-{% block title %}{% trans "Patient Dashboard" %} | {% trans "Clinic CRM" %}{% endblock %}
+{% block title %}Bemorlar paneli | Ibrohim Hoji Poliklinikasi{% endblock %}
 
 {% block content %}
-<h1>{% trans "Patient Dashboard" %}</h1>
+<h1>Bemorlar paneli</h1>
 
 <div class="grid">
     <div class="card">
-        <h3>{% trans "Total Patients" %}</h3>
+        <h3>Jami bemorlar</h3>
         <p><strong>{{ total_patients }}</strong></p>
     </div>
     <div class="card">
-        <h3>{% trans "Today Arrivals" %}</h3>
+        <h3>Bugun kelganlar</h3>
         <p><strong>{{ today_arrivals }}</strong></p>
     </div>
     <div class="card">
-        <h3>{% trans "Queue Status Groups" %}</h3>
+        <h3>Navbat holati guruhlari</h3>
         {% for item in queue_breakdown %}
-            <p>{{ item.queue_status }}: <strong>{{ item.total }}</strong></p>
+            <p>
+                {% if item.queue_status == "ARRIVED" %}Kelgan
+                {% elif item.queue_status == "WAITING" %}Kutmoqda
+                {% elif item.queue_status == "IN_CONSULTATION" %}Ko'rikda
+                {% elif item.queue_status == "COMPLETED" %}Yakunlangan
+                {% elif item.queue_status == "CANCELLED" %}Bekor qilingan
+                {% else %}{{ item.queue_status }}
+                {% endif %}: <strong>{{ item.total }}</strong>
+            </p>
         {% empty %}
-            <p>{% trans "No queue data yet." %}</p>
+            <p>Hozircha navbat ma'lumotlari yo'q.</p>
         {% endfor %}
     </div>
 </div>
 
 <div class="card">
-    <h2>{% trans "Active Queue" %}</h2>
+    <h2>Faol navbat</h2>
     <table class="table">
         <thead>
             <tr>
-                <th>{% trans "Patient" %}</th>
-                <th>{% trans "Doctor" %}</th>
-                <th>{% trans "Status" %}</th>
-                <th>{% trans "Arrival" %}</th>
+                <th>Bemor</th>
+                <th>Shifokor</th>
+                <th>Holat</th>
+                <th>Kelish</th>
             </tr>
         </thead>
         <tbody>
@@ -41,25 +48,35 @@
             <tr>
                 <td>{{ visit.patient }}</td>
                 <td>{{ visit.assigned_doctor.get_full_name|default:visit.assigned_doctor.username }}</td>
-                <td><span class="status">{{ visit.get_queue_status_display }}</span></td>
+                <td>
+                    <span class="status">
+                        {% if visit.queue_status == "ARRIVED" %}Kelgan
+                        {% elif visit.queue_status == "WAITING" %}Kutmoqda
+                        {% elif visit.queue_status == "IN_CONSULTATION" %}Ko'rikda
+                        {% elif visit.queue_status == "COMPLETED" %}Yakunlangan
+                        {% elif visit.queue_status == "CANCELLED" %}Bekor qilingan
+                        {% else %}{{ visit.queue_status }}
+                        {% endif %}
+                    </span>
+                </td>
                 <td>{{ visit.arrival_time|date:"Y-m-d H:i" }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="4">{% trans "No active patients in queue." %}</td></tr>
+            <tr><td colspan="4">Navbatda faol bemorlar yo'q.</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
 
 <div class="card">
-    <h2>{% trans "Upcoming Appointments" %}</h2>
+    <h2>Kelgusi qabullar</h2>
     <table class="table">
         <thead>
             <tr>
-                <th>{% trans "Time" %}</th>
-                <th>{% trans "Patient" %}</th>
-                <th>{% trans "Doctor" %}</th>
-                <th>{% trans "Status" %}</th>
+                <th>Vaqt</th>
+                <th>Bemor</th>
+                <th>Shifokor</th>
+                <th>Holat</th>
             </tr>
         </thead>
         <tbody>
@@ -68,10 +85,18 @@
                 <td>{{ appt.scheduled_at|date:"Y-m-d H:i" }}</td>
                 <td>{{ appt.patient }}</td>
                 <td>{{ appt.doctor.get_full_name|default:appt.doctor.username }}</td>
-                <td>{{ appt.get_status_display }}</td>
+                <td>
+                    {% if appt.status == "SCHEDULED" %}Rejalashtirilgan
+                    {% elif appt.status == "CONFIRMED" %}Tasdiqlangan
+                    {% elif appt.status == "COMPLETED" %}Yakunlangan
+                    {% elif appt.status == "CANCELLED" %}Bekor qilingan
+                    {% elif appt.status == "NO_SHOW" %}Kelmagan
+                    {% else %}{{ appt.status }}
+                    {% endif %}
+                </td>
             </tr>
             {% empty %}
-            <tr><td colspan="4">{% trans "No upcoming appointments." %}</td></tr>
+            <tr><td colspan="4">Kelgusi qabullar yo'q.</td></tr>
             {% endfor %}
         </tbody>
     </table>

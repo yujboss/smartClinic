@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Tibbiy yozuv | Ibrohim Hoji Poliklinikasi{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Tibbiy yozuv qo'shish (EHR)</h1>
+    <p>Agar bemor ro'yxatda bo'lmasa, avval <a href="{% url 'patient_create' %}">Yangi bemor qo'shing</a>.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            {{ form.as_p }}
+        </div>
+        <button class="btn" type="submit">Saqlash</button>
+    </form>
+</div>
+{% endblock %}

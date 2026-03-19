@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Bemorlar ro'yxati | Ibrohim Hoji Poliklinikasi{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Bemorlar ro'yxati</h1>
+    <form method="get" style="margin-bottom: 12px; display:flex; gap:8px;">
+        <input type="text" name="q" value="{{ q|default:'' }}" placeholder="Bemor qidirish (ism, familiya, telefon, passport)..." />
+        <button class="btn" type="submit">Qidirish</button>
+    </form>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ism-familiya</th>
+                <th>Yoshi</th>
+                <th>Telefon</th>
+                <th>Ko'rik</th>
+                <th>Amal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for patient in patients %}
+            <tr{% if patient.has_any_debt %} style="background: rgba(255, 0, 0, 0.06);"{% endif %}>
+                <td>{{ patient.id }}</td>
+                <td>{{ patient.first_name }} {{ patient.last_name }}</td>
+                <td>
+                    {% if patient.gender == "M" %}👨
+                    {% else %}👩{% endif %}
+                    -
+                    {{ patient.age|default_if_none:"?" }}
+                </td>
+                <td>{{ patient.phone }}</td>
+                <td>{{ patient.visit_count }}</td>
+                <td><a class="btn btn-light" title="Bemor kartasini ochish" href="{% url 'patient_detail' patient.id %}">🔎</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">Bemorlar topilmadi.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

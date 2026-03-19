@@ -1,175 +1,94 @@
-# Medical Clinic CRM (Django + PostgreSQL + Docker)
+# Ibrohim Hoji Poliklinikasi CRM (Django + PostgreSQL + Docker)
 
-This project is a modular staff-facing Clinic CRM to manage:
+Staff-friendly clinic CRM with Uzbek UI.
 
-- Patient registration and demographics
-- Patient arrival/queue tracking
-- Doctor assignment and prescriptions
-- Payment method (cash/card/unpaid) and debt tracking
-- Medical records (EHR-style notes/history)
-- Appointment scheduling
-- Role-aware staff accounts (Admin/Receptionist/Doctor)
+## Main features
+- Patients: registration, demographics, contact info (incl. `Passport ID`, optional `Otasining ismi`)
+- Visits/arrival tracking: queue status, assigned doctor, prescriptions, payments & debt
+- Medical records (EHR): diagnoses, treatment plan, doctor notes
+- Appointments: scheduling and patient history
+- Staff roles: Admin / Receptionist / Doctor
 
-## Architecture (Phase 1)
+## Key pages
+- Public: `/` (dashboard)
+- Login: `/login/`
+- Patients: `/patients/`, `/patients/new/`, `/patients/<id>/`
+- Visits: `/visits/new/`
+- Appointments: `/appointments/new/`
+- Medical records: `/records/new/`
+- Admin: `/admin/`
 
-The project is split into focused Django apps:
-
-- `accounts`: custom staff user and role management
-- `patients`: patient demographic and contact information
-- `visits`: check-in workflow, queue status, consultation, payment, debt, prescriptions
-- `records`: structured medical record entries tied to patients and optionally visits
-- `appointments`: future booking and calendar-ready scheduling
-
-### Data Flow
-
-1. Receptionist creates/updates a `Patient`.
-2. On arrival, staff creates a `Visit`, assigns a doctor, and updates `queue_status`.
-3. Doctor adds diagnosis/notes and prescription items for the visit.
-4. Billing fields on `Visit` calculate debt automatically based on paid amount.
-5. Doctor creates a `MedicalRecord` (optionally linked one-to-one with `Visit`) for longitudinal history.
-6. Staff schedules follow-up through `Appointment`.
-
-This separation keeps domain boundaries clear while enabling future REST APIs and patient portal support.
-
-## Core Models (Phase 2)
-
-Model code is implemented in:
-
-- `clinic_crm/accounts/models.py`
-- `clinic_crm/patients/models.py`
-- `clinic_crm/visits/models.py`
-- `clinic_crm/records/models.py`
-- `clinic_crm/appointments/models.py`
-
-Key relationships:
-
-- `Patient 1..* Visit`
-- `Patient 1..* Appointment`
-- `Patient 1..* MedicalRecord`
-- `Doctor(StaffUser) 1..* Visit`
-- `Doctor(StaffUser) 1..* Appointment`
-- `Visit 1..* PrescriptionItem`
-- `Visit 0..1 MedicalRecord`
-
-## Docker Setup (Phase 3)
-
-Files included:
-
-- `Dockerfile`
-- `docker-compose.yml`
-- `entrypoint.sh`
-- `.env.example`
-
-### Run the project
-
-1. Copy environment file:
-
+## Quick start
+1. Copy env:
    ```bash
    cp .env.example .env
    ```
-
-2. Build and start services:
-
+2. (LAN access) In `.env` update `ALLOWED_HOSTS` with your local IP.
+3. Start services:
    ```bash
    docker compose up --build
    ```
+4. Admin user:
+   - Manual:
+     ```bash
+     docker compose exec web python manage.py createsuperuser
+     ```
+   - Or auto-create on startup via `.env`:
+     ```env
+     DJANGO_SUPERUSER_USERNAME=admin
+     DJANGO_SUPERUSER_PASSWORD=change_me_strong_password
+     DJANGO_SUPERUSER_EMAIL=admin@example.com
+     ```
 
-If you are on Windows and the project is inside Dropbox/OneDrive and you get:
-`unable to evaluate symlinks in context path` or `There are no more files`, move/copy the project to a local non-synced folder (example `C:\dev\KLINIK`) and run Docker there.
+> Note: migrations are applied and static files are collected automatically in `entrypoint.sh`.
 
-3. Create a superuser:
+If you get Docker “context/symlink” issues on Windows (e.g. OneDrive/Dropbox), move the project to a local non-synced folder (example `C:\dev\KLINIK`).
 
-   ```bash
-   docker compose exec web python manage.py createsuperuser
-   ```
-
-4. Open:
-   - App: [http://localhost:8000](http://localhost:8000)
-   - Admin: [http://localhost:8000/admin](http://localhost:8000/admin)
-
-> Note: migrations are applied automatically in `entrypoint.sh`.
-
-## Uzbek Localization (i18n)
-
-Localization is enabled with Django i18n and Uzbek (`uz`) is the default language.
-
-### Files used for translation
-
-- `locale/uz/LC_MESSAGES/django.po` (translation source)
-- `locale/uz/LC_MESSAGES/django.mo` (compiled translation file)
-
-### Apply Uzbek translations
-
-1. Edit translation text in:
-
-   ```bash
-   locale/uz/LC_MESSAGES/django.po
-   ```
-
-2. Compile translations:
-
+## Uzbek localization (i18n)
+1. Edit: `locale/uz/LC_MESSAGES/django.po`
+2. Compile:
    ```bash
    docker compose run --rm --entrypoint /bin/sh web -c "python manage.py compilemessages"
    ```
-
-3. Restart services:
-
+3. Restart:
    ```bash
-   docker compose up --build
+   docker compose up --build --force-recreate
    ```
 
-If UI is still not updated, recreate containers:
+## Telegram notifications (optional)
+If configured, messages are sent for:
+- new patient added
+- new visit added
 
-```bash
-docker compose down
-docker compose up --build --force-recreate
+Add to `.env`:
+```env
+TELEGRAM_BOT_TOKEN=123456:your_bot_token
+TELEGRAM_CHAT_ID=123456789
 ```
 
-## Frontend Strategy (Phase 4)
-
-A simple staff dashboard template is provided:
-
-- `templates/base.html`
-- `templates/patients/dashboard.html`
-
-This keeps UX minimal and fast to iterate with Django Templates. You can progressively add HTMX for inline queue updates and appointment actions without moving to a heavy SPA.
-
-## Git Initialization
-
-If you want to start versioning immediately:
-
-```bash
-git init
-git add .
-git commit -m "Initial modular Django clinic CRM scaffold"
+## Backup database (PostgreSQL)
+PowerShell (creates `backup_YYYYMMDD_HHMMSS.sql` in the project folder):
+```powershell
+$ts=Get-Date -Format 'yyyyMMdd_HHmmss'
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "backup_$ts.sql"
 ```
 
 ## Push to GitHub (`yujboss/smartClinic`)
-
-If the remote repo is empty, initialize and push with:
-
+If the repo is empty:
 ```bash
 git init
 git add .
-git commit -m "Initial Django clinic CRM with Docker and Uzbek i18n"
+git commit -m "Initial Django clinic CRM"
 git branch -M main
 git remote add origin https://github.com/yujboss/smartClinic.git
 git push -u origin main
 ```
 
 If git is already initialized:
-
 ```bash
 git add .
-git commit -m "Add Uzbek localization and Docker fixes"
+git commit -m "Update: clinic features + Uzbek UI"
 git remote set-url origin https://github.com/yujboss/smartClinic.git
 git push -u origin main
 ```
 
-## Next Suggested Enhancements
-
-- Add Django REST Framework API (`/api/v1/`) for future patient portal
-- Add audit logs for clinical/compliance actions
-- Add soft-delete and archival policies
-- Add role-based permission decorators for staff views
-- Add tests for model business rules (especially debt and queue transitions)

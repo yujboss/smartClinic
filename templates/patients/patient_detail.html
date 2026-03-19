@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load uz_numbers %}
+
+{% block title %}Bemor kartasi | Ibrohim Hoji Poliklinikasi{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Bemor kartasi: {{ patient.first_name }} {{ patient.last_name }}</h1>
+    <p><strong>Jami qarz:</strong> {{ total_debt|money_uz }}</p>
+    <p>
+        <a class="btn btn-light" href="{% url 'patient_edit' patient.id %}">Bemorni tahrirlash</a>
+    </p>
+    <p><strong>Tug'ilgan sana:</strong> {{ patient.date_of_birth }}</p>
+    <p><strong>Telefon:</strong> {{ patient.phone }}</p>
+    <p><strong>Passport ID:</strong> {{ patient.passport_id|default:"-" }}</p>
+    <p><strong>Otasining ismi:</strong> {{ patient.patronymic|default:"-" }}</p>
+    <p><strong>Manzil:</strong> {{ patient.address|default:"-" }}</p>
+    <p><strong>Allergiyalar:</strong> {{ patient.allergies|default:"-" }}</p>
+    <p><strong>Surunkali kasalliklar:</strong> {{ patient.chronic_conditions|default:"-" }}</p>
+</div>
+
+<div class="card">
+    <h2>Qarz to'lovini qabul qilish</h2>
+    <p>Bu amal qarzni kamaytiradi va bugungi sana uchun to'lov tashrifini avtomatik yaratadi.</p>
+    <form method="post" action="{% url 'patient_collect_debt' patient.id %}">
+        {% csrf_token %}
+        <div class="form-grid">
+            {{ debt_form.as_p }}
+        </div>
+        <button type="submit" class="btn">To'lovni qabul qilish</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Tashriflar va navbat tarixi</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Sana</th>
+                <th>Shifokor</th>
+                <th>Holat</th>
+                <th>To'lov</th>
+                <th>Qarz</th>
+                <th>Retsept</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for visit in visits %}
+            <tr>
+                <td>{{ visit.arrival_time|date:"Y-m-d H:i" }}</td>
+                <td>{{ visit.assigned_doctor.get_full_name|default:visit.assigned_doctor.username }}</td>
+                <td>
+                    {% if visit.queue_status == "ARRIVED" %}Kelgan
+                    {% elif visit.queue_status == "WAITING" %}Kutmoqda
+                    {% elif visit.queue_status == "IN_CONSULTATION" %}Ko'rikda
+                    {% elif visit.queue_status == "COMPLETED" %}Yakunlangan
+                    {% elif visit.queue_status == "CANCELLED" %}Bekor qilingan
+                    {% else %}{{ visit.queue_status }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if visit.payment_method == "CASH" %}Naqd
+                    {% elif visit.payment_method == "CARD" %}Karta
+                    {% elif visit.payment_method == "UNPAID" %}To'lanmagan
+                    {% else %}{{ visit.payment_method }}
+                    {% endif %} ({{ visit.amount_paid|money_uz }}/{{ visit.total_amount|money_uz }})
+                </td>
+                <td>{% if visit.has_debt %}Ha ({{ visit.debt_amount|money_uz }}){% else %}Yo'q (0,00){% endif %}</td>
+                <td>
+                    {% for p in visit.prescriptions.all %}
+                        {{ p.medicine.name }} - {{ p.dosage }} - {{ p.frequency }} ({{ p.duration_days }} kun){% if not forloop.last %}<br>{% endif %}
+                    {% empty %}
+                        -
+                    {% endfor %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">Tashriflar topilmadi.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Tibbiy yozuvlar (EHR)</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Sana</th>
+                <th>Tashxis</th>
+                <th>Davolash rejasi</th>
+                <th>Izoh</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.created_at|date:"Y-m-d H:i" }}</td>
+                <td>{{ record.diagnosis }}</td>
+                <td>{{ record.treatment_plan|default:"-" }}</td>
+                <td>{{ record.doctor_notes|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">Tibbiy yozuvlar topilmadi.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Qabullar tarixi</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Vaqt</th>
+                <th>Shifokor</th>
+                <th>Holat</th>
+                <th>Sabab</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appt in appointments %}
+            <tr>
+                <td>{{ appt.scheduled_at|date:"Y-m-d H:i" }}</td>
+                <td>{{ appt.doctor.get_full_name|default:appt.doctor.username }}</td>
+                <td>
+                    {% if appt.status == "SCHEDULED" %}Rejalashtirilgan
+                    {% elif appt.status == "CONFIRMED" %}Tasdiqlangan
+                    {% elif appt.status == "COMPLETED" %}Yakunlangan
+                    {% elif appt.status == "CANCELLED" %}Bekor qilingan
+                    {% elif appt.status == "NO_SHOW" %}Kelmagan
+                    {% else %}{{ appt.status }}
+                    {% endif %}
+                </td>
+                <td>{{ appt.reason|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">Qabullar topilmadi.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Bemorni o'chirish</h2>
+    <p>Diqqat: ushbu amal bemorni butunlay o'chiradi.</p>
+    <form method="post" action="{% url 'patient_delete' patient.id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn" style="background:#c0392b;">Bemorni o'chirish</button>
+    </form>
+</div>
+{% endblock %}

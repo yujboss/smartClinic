@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Tashrif qo'shish | Ibrohim Hoji Poliklinikasi{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Tashrif qo'shish</h1>
+    <p>Agar bemor ro'yxatda bo'lmasa, avval <a href="{% url 'patient_create' %}">Yangi bemor qo'shing</a>.</p>
+    {% if form.non_field_errors or pills_form.non_field_errors %}
+        <div class="msg" style="background:#fdecea;color:#842029;">
+            {{ form.non_field_errors }} {{ pills_form.non_field_errors }}
+        </div>
+    {% endif %}
+    {% if form.errors or pills_form.errors %}
+        <div class="msg" style="background:#fdecea;color:#842029;">
+            Tashrif saqlanmadi. Iltimos, formadagi xatolarni to'g'rilang.
+        </div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            {{ form.as_p }}
+        </div>
+        <div class="card" style="margin-top: 12px;">
+            <h3>Retsept (dori ro'yxati)</h3>
+            {{ pills_form.as_p }}
+        </div>
+        <button class="btn" type="submit">Saqlash</button>
+    </form>
+</div>
+{% endblock %}
