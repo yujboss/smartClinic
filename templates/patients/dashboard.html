@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Patient Dashboard" %} | {% trans "Clinic CRM" %}{% endblock %}
+
+{% block content %}
+<h1>{% trans "Patient Dashboard" %}</h1>
+
+<div class="grid">
+    <div class="card">
+        <h3>{% trans "Total Patients" %}</h3>
+        <p><strong>{{ total_patients }}</strong></p>
+    </div>
+    <div class="card">
+        <h3>{% trans "Today Arrivals" %}</h3>
+        <p><strong>{{ today_arrivals }}</strong></p>
+    </div>
+    <div class="card">
+        <h3>{% trans "Queue Status Groups" %}</h3>
+        {% for item in queue_breakdown %}
+            <p>{{ item.queue_status }}: <strong>{{ item.total }}</strong></p>
+        {% empty %}
+            <p>{% trans "No queue data yet." %}</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card">
+    <h2>{% trans "Active Queue" %}</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>{% trans "Patient" %}</th>
+                <th>{% trans "Doctor" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Arrival" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for visit in active_queue %}
+            <tr>
+                <td>{{ visit.patient }}</td>
+                <td>{{ visit.assigned_doctor.get_full_name|default:visit.assigned_doctor.username }}</td>
+                <td><span class="status">{{ visit.get_queue_status_display }}</span></td>
+                <td>{{ visit.arrival_time|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">{% trans "No active patients in queue." %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>{% trans "Upcoming Appointments" %}</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>{% trans "Time" %}</th>
+                <th>{% trans "Patient" %}</th>
+                <th>{% trans "Doctor" %}</th>
+                <th>{% trans "Status" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appt in upcoming_appointments %}
+            <tr>
+                <td>{{ appt.scheduled_at|date:"Y-m-d H:i" }}</td>
+                <td>{{ appt.patient }}</td>
+                <td>{{ appt.doctor.get_full_name|default:appt.doctor.username }}</td>
+                <td>{{ appt.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4">{% trans "No upcoming appointments." %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
